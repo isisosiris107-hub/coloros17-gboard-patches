@@ -1357,6 +1357,9 @@ public final class ColorOs17KeyboardRuntime {
         if (current == null && !isPrimaryKey) {
             return;
         }
+        if (isKeptLightBar(current, state)) {
+            return;
+        }
 
         CouiGlassKeyDrawable glass;
         if (current instanceof CouiGlassKeyDrawable existing) {

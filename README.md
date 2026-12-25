@@ -8,6 +8,8 @@
   <img src="assets/screenshots/preview.png" alt="ColorOS 17 Gboard Patches Preview" width="100%"/>
 </p>
 
+> **This is a fork** of [`lunar-os/coloros17-gboard-patches`](https://github.com/lunar-os/coloros17-gboard-patches) v1.0.1, modified in December 2026. It keeps Gboard's own dictation animation (Rambler's light bar and the mic pulse) while the ColorOS 17 look is on. Everything else about the look is unchanged.
+
 ## Features
 
 - **Frosted Glass & Blur** — Live background blur behind the keyboard with rounded top corners, seamless gesture bar, and dark/light/auto modes.
@@ -16,12 +18,13 @@
 - **ColorOS Icons & Font** — Uses OPPO Sans / One Sans when available, custom font size, ColorOS-style outline icons, optional gradient Writing Tools icon, and spacebar waveform.
 - **Full Sub-Panel Styling** — Matches the glass look across the toolbox menu, emoji/GIF/sticker tabs, text editing, clipboard, translate, voice bar, and one-handed mode.
 - **Animations, Popups & Haptics** — Smooth key press spring animations, nearby key glow, clean monochrome key popups, and optional OPPO/OnePlus O-Haptics.
+- **Dictation Animation** — Leaves Rambler's colored light bar and the mic pulse as Gboard draws them. Turn off **Keep dictation animation** to get the softened v1.0.1 look back.
 - **Built-in Settings** — Adds a **ColorOS 17 UI** page right inside Gboard Settings to tweak everything live.
 
 ## Installation (Morphe Manager)
 
 1. Open **Morphe Manager** → **Patches** → **Add Source**.
-2. Add `lunar-os/coloros17-gboard-patches` (or open [`https://morphe.software/add-source?github=lunar-os/coloros17-gboard-patches`](https://morphe.software/add-source?github=lunar-os/coloros17-gboard-patches) on your phone).
+2. Add `isisosiris107-hub/coloros17-gboard-patches` (or open [`https://morphe.software/add-source?github=isisosiris107-hub/coloros17-gboard-patches`](https://morphe.software/add-source?github=isisosiris107-hub/coloros17-gboard-patches) on your phone).
 3. Select **Gboard** (`18.8.3.1022711984-release-arm64-v8a` XAPK recommended), make sure **ColorOS 17 UI & Glass** is checked, patch, and install.
    - **Package Rename** is enabled by default so it installs side-by-side without conflicting with preinstalled Gboard. Disable it if you're root-mounting or using `Gboard-patches`'s own Package Rename.
 4. Open **Gboard Settings → ColorOS 17 UI** to customize.
@@ -35,10 +38,12 @@
 | **Contour & Spotlight Shaders** | Android 13+ GPU shaders (software fallback on older versions) |
 | **O-Haptics** | OPPO / OnePlus devices with OPlus linear motor (optional, off by default) |
 
-> Also works alongside [`jasonwu1994/Gboard-patches`](https://github.com/jasonwu1994/Gboard-patches) — just disable its `Frosted Glass` and `Rounded Keyboard Panel` patches when stacking both.
+> Also works alongside [`jasonwu1994/Gboard-patches`](https://github.com/jasonwu1994/Gboard-patches) (GboardWu) — just disable its `Frosted Glass` and `Rounded Keyboard Panel` patches when stacking both, and keep only one `Package Rename` on. GboardWu's `Advanced Voice Typing` is what unlocks Rambler and its light bar.
 
 ## Credits
 
+- [`lunar-os/coloros17-gboard-patches`](https://github.com/lunar-os/coloros17-gboard-patches) — the original project this fork is based on (GPL-3.0)
+- [`abotmaker/gboard-rambler-enhancements`](https://github.com/abotmaker/gboard-rambler-enhancements) — the lookup that finds Rambler's light bar is adapted from its `resolveWaveformTargets` (GPL-3.0)
 - [Morphe](https://morphe.software/)
 - [`jasonwu1994/Gboard-patches`](https://github.com/jasonwu1994/Gboard-patches)
 - [`ItosEO/COUI-Kit`](https://github.com/ItosEO/COUI-Kit)
