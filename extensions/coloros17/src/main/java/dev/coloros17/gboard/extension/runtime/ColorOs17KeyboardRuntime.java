@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import dev.coloros17.gboard.extension.blur.ColorOs17BlurController;
+import dev.coloros17.gboard.extension.dictation.RamblerLightBar;
 import dev.coloros17.gboard.extension.drawable.CouiActionKeyDrawable;
 import dev.coloros17.gboard.extension.drawable.CouiGlassKeyDrawable;
 import dev.coloros17.gboard.extension.drawable.CouiVectorIcons;
@@ -681,7 +682,8 @@ public final class ColorOs17KeyboardRuntime {
             return KIND_HIDE_DECOR;
         }
 
-        // Soften active voice-mic pulse rings so they do not stack harshly over circular glass pills.
+        // Active voice-mic pulse rings. They keep Gboard's look, or are softened over the circular
+        // glass pills when "Keep dictation animation" is off.
         if (tag.equals(".voice-active-mic-circle")
                 || tag.startsWith(".voice-active-mic-circle.")
                 || tag.contains(".for-voice-ring-animation")) {
@@ -802,6 +804,7 @@ public final class ColorOs17KeyboardRuntime {
             ColorOs17Prefs.Config cfg,
             ColorOs17Palette palette,
             float density) {
+        state.keepDictationAnimation = cfg.keepDictationAnimation;
         float keyRadiusPx = cfg.keyCornerDp * density;
         boolean keyContour = cfg.contourEnabled && cfg.keyContourEnabled;
         float keyLine = keyContour ? palette.keyContourLineAlpha : 0f;
@@ -881,6 +884,14 @@ public final class ColorOs17KeyboardRuntime {
                     break;
 
                 case KIND_SOFTEN_VOICE_RING:
+                    if (cfg.keepDictationAnimation) {
+                        // Undo a fade that was applied before the switch was turned on.
+                        Float original = state.originalAlphas.remove(v);
+                        if (original != null) {
+                            v.setAlpha(original);
+                        }
+                        break;
+                    }
                     if (v.getAlpha() > 0.16f) {
                         if (!state.originalAlphas.containsKey(v)) {
                             state.originalAlphas.put(v, v.getAlpha());
@@ -1221,9 +1232,14 @@ public final class ColorOs17KeyboardRuntime {
         return false;
     }
 
+    /** True while this background is Rambler's light bar and the user wants to keep it. */
+    private static boolean isKeptLightBar(Drawable bg, SessionState state) {
+        return state.keepDictationAnimation && RamblerLightBar.isLightBar(bg);
+    }
+
     private static void clearAllBackgroundAndForeground(View v, SessionState state) {
         Drawable bg = v.getBackground();
-        if (bg != null && !(bg instanceof ColorDrawable cd && cd.getColor() == Color.TRANSPARENT)) {
+        if (bg != null && !isKeptLightBar(bg, state) && !(bg instanceof ColorDrawable cd && cd.getColor() == Color.TRANSPARENT)) {
             if (bg instanceof CouiGlassKeyDrawable glass) {
                 if (!state.replacedBackgrounds.containsKey(v)) {
                     state.replacedBackgrounds.put(v, glass.getOriginal());
@@ -1289,6 +1305,7 @@ public final class ColorOs17KeyboardRuntime {
         Drawable bg = v.getBackground();
         if (bg == null) return;
         if (bg instanceof CouiGlassKeyDrawable || bg instanceof CouiActionKeyDrawable) return;
+        if (isKeptLightBar(bg, state)) return;
         if (bg instanceof ColorDrawable cd && cd.getColor() == Color.TRANSPARENT) return;
         if (!state.replacedBackgrounds.containsKey(v)) {
             state.replacedBackgrounds.put(v, bg);
@@ -1309,6 +1326,7 @@ public final class ColorOs17KeyboardRuntime {
     private static void makeInnerSurfaceTransparent(View v, SessionState state) {
         Drawable bg = v.getBackground();
         if (bg == null) return;
+        if (isKeptLightBar(bg, state)) return;
         if (bg instanceof ColorDrawable cd && cd.getColor() == Color.TRANSPARENT) return;
         if (!state.originalSurfaceBackgrounds.containsKey(v)) {
             state.originalSurfaceBackgrounds.put(v, bg);
@@ -2565,6 +2583,7 @@ public final class ColorOs17KeyboardRuntime {
         boolean hiding;
         boolean wasApplied;
         boolean appliedLettersUppercase;
+        boolean keepDictationAnimation;
         Runnable hideCleanup;
 
         int appliedConfigVersion = -1;

@@ -337,6 +337,10 @@ public final class ColorOs17SettingsActivity extends Activity {
                 "AGSL radial light bloom under your finger on keypress",
                 cfg.spotlightEnabled, v -> saveBool(ColorOs17Prefs.KEY_SPOTLIGHT, v, false));
         addDivider(motionCard);
+        addSwitchRow(motionCard, "Keep dictation animation",
+                "Show Gboard's own light bar and mic pulse while you dictate",
+                cfg.keepDictationAnimation, v -> saveBool(ColorOs17Prefs.KEY_KEEP_DICTATION_ANIMATION, v, false));
+        addDivider(motionCard);
         boolean oplusSupported = OplusHaptics.isSupported(this);
         addSwitchRow(motionCard, "OPPO O-Haptics (Waveform 490)",
                 oplusSupported

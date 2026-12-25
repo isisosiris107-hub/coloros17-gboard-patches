@@ -155,6 +155,9 @@ val colorOs17UiPatch = patch(
             hookInvocation = "invoke-static {p0, p2}, $KEYBOARD_RUNTIME->onAccessPointsPanelVisibilityChanged(Landroid/view/View;I)V",
             hookBeforeSuper = false,
         )
+
+        // 5. Rambler's light bar, which the theme must not clear while dictating
+        bindRamblerLightBar()
     }
 }
 

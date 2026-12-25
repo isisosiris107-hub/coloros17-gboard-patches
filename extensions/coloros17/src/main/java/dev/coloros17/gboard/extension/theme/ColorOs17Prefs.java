@@ -71,6 +71,7 @@ public final class ColorOs17Prefs {
     public static final String KEY_SIDE_PADDING_DP = "side_padding_dp";
     public static final String KEY_FONT_SCALE_PCT = "key_font_scale_pct";
     public static final String KEY_WRITING_TOOLS_GRADIENT = "writing_tools_gradient_enabled";
+    public static final String KEY_KEEP_DICTATION_ANIMATION = "keep_dictation_animation";
 
     public static final int DEFAULT_BLUR_RADIUS = 56;
     public static final int DEFAULT_PANEL_OPACITY_AUTO = -1;
@@ -205,6 +206,7 @@ public final class ColorOs17Prefs {
                 true,
                 DEFAULT_SIDE_PADDING_DP,
                 DEFAULT_FONT_SCALE_PCT,
+                true,
                 true
         );
 
@@ -240,6 +242,7 @@ public final class ColorOs17Prefs {
         public final int sidePaddingDp;
         public final int keyFontScalePct;
         public final boolean writingToolsGradientEnabled;
+        public final boolean keepDictationAnimation;
 
         public Config(
                 int version,
@@ -273,7 +276,8 @@ public final class ColorOs17Prefs {
                 boolean rightAlignToolbar,
                 int sidePaddingDp,
                 int keyFontScalePct,
-                boolean writingToolsGradientEnabled) {
+                boolean writingToolsGradientEnabled,
+                boolean keepDictationAnimation) {
             this.version = version;
             this.enabled = enabled;
             this.visualTier = visualTier;
@@ -306,6 +310,7 @@ public final class ColorOs17Prefs {
             this.sidePaddingDp = sidePaddingDp;
             this.keyFontScalePct = keyFontScalePct;
             this.writingToolsGradientEnabled = writingToolsGradientEnabled;
+            this.keepDictationAnimation = keepDictationAnimation;
         }
 
         public static Config from(SharedPreferences sp, int version) {
@@ -348,7 +353,8 @@ public final class ColorOs17Prefs {
                     sp.getBoolean(KEY_RIGHT_ALIGN_TOOLBAR, true),
                     clamp(sp.getInt(KEY_SIDE_PADDING_DP, DEFAULT_SIDE_PADDING_DP), 0, 24),
                     clamp(sp.getInt(KEY_FONT_SCALE_PCT, DEFAULT_FONT_SCALE_PCT), 80, 130),
-                    sp.getBoolean(KEY_WRITING_TOOLS_GRADIENT, true)
+                    sp.getBoolean(KEY_WRITING_TOOLS_GRADIENT, true),
+                    sp.getBoolean(KEY_KEEP_DICTATION_ANIMATION, true)
             );
         }
 
