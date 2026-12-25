@@ -407,6 +407,10 @@ public final class ColorOs17KeyboardRuntime {
         }
 
         ColorOs17Palette palette = ColorOs17Palette.resolve(context, cfg);
+        state.keepDictationAnimation = cfg.keepDictationAnimation;
+        if (dictationSignature(state) != state.appliedDictationSignature) {
+            state.structureDirty = true;
+        }
 
         // Fast steady-state check: skip work on idle typing frames.
         View cachedRoot = state.keyboardRoot != null ? state.keyboardRoot.get() : null;
@@ -501,6 +505,7 @@ public final class ColorOs17KeyboardRuntime {
             state.structureDirty = false;
         }
         applyTargets(root, state, cfg, palette, density);
+        state.appliedDictationSignature = dictationSignature(state);
 
         state.keyboardRoot = new WeakReference<>(root);
         state.appliedConfigVersion = cfg.version;
@@ -518,6 +523,7 @@ public final class ColorOs17KeyboardRuntime {
         state.targets.clear();
         state.wrapperClearTargets.clear();
         state.bodyAreas.clear();
+        state.micSlots.clear();
         state.accessPointsBar = null;
         state.mainHeaderArea = null;
         collectTargets(root, root, state);
@@ -575,6 +581,15 @@ public final class ColorOs17KeyboardRuntime {
                 collectAccessPointsPanelTargets(panelVg, state);
             }
             return;
+        }
+
+        // While dictating, a mic slot belongs to Gboard: its pulse, discs and check mark stay stock.
+        if (view instanceof ViewGroup slot && isMicSlot(slot)) {
+            state.micSlots.add(new WeakReference<>(slot));
+            if (isKeptDictationSlot(slot, state)) {
+                releaseMicSlot(slot, state);
+                return;
+            }
         }
 
         int startIndex = state.targets.size();
@@ -804,7 +819,6 @@ public final class ColorOs17KeyboardRuntime {
             ColorOs17Prefs.Config cfg,
             ColorOs17Palette palette,
             float density) {
-        state.keepDictationAnimation = cfg.keepDictationAnimation;
         float keyRadiusPx = cfg.keyCornerDp * density;
         boolean keyContour = cfg.contourEnabled && cfg.keyContourEnabled;
         float keyLine = keyContour ? palette.keyContourLineAlpha : 0f;
@@ -1077,6 +1091,29 @@ public final class ColorOs17KeyboardRuntime {
         int desiredSide = Math.round(Math.max(7f, sidePaddingDp + 3f) * density);
         int padH = Math.max(orig.left, desiredSide);
         int padR = Math.max(orig.right, desiredSide);
+
+        View lightBarHost = state.keepDictationAnimation ? findLightBarHost(header) : null;
+        restoreLightBarHostPadding(lightBarHost, state);
+        if (lightBarHost != null) {
+            // The light bar fills its host's background. Carry the breathing room on the host instead
+            // of the header, so the bar reaches the edges while the buttons on it stay in place.
+            if (state.lightBarHost == null) {
+                state.lightBarHost = new WeakReference<>(lightBarHost);
+                state.originalPaddings.put(lightBarHost, new Rect(
+                        lightBarHost.getPaddingLeft(), lightBarHost.getPaddingTop(),
+                        lightBarHost.getPaddingRight(), lightBarHost.getPaddingBottom()));
+            }
+            Rect hostOrig = state.originalPaddings.get(lightBarHost);
+            if (hostOrig != null) {
+                setPaddingIfChanged(lightBarHost,
+                        hostOrig.left + padH - orig.left, hostOrig.top + padTop - orig.top,
+                        hostOrig.right + padR - orig.right, hostOrig.bottom + padBot - orig.bottom);
+            }
+            padH = orig.left;
+            padTop = orig.top;
+            padR = orig.right;
+            padBot = orig.bottom;
+        }
         if (header.getPaddingTop() != padTop || header.getPaddingBottom() != padBot
                 || header.getPaddingLeft() != padH || header.getPaddingRight() != padR) {
             header.setPadding(padH, padTop, padR, padBot);
@@ -1235,6 +1272,158 @@ public final class ColorOs17KeyboardRuntime {
     /** True while this background is Rambler's light bar and the user wants to keep it. */
     private static boolean isKeptLightBar(Drawable bg, SessionState state) {
         return state.keepDictationAnimation && RamblerLightBar.isLightBar(bg);
+    }
+
+    /** The child of the header that shows Rambler's light bar right now, or null. */
+    private static View findLightBarHost(View header) {
+        if (!(header instanceof ViewGroup vg)) return null;
+        for (int i = 0, c = vg.getChildCount(); i < c; i++) {
+            View child = vg.getChildAt(i);
+            if (RamblerLightBar.isLightBar(child.getBackground())) return child;
+        }
+        return null;
+    }
+
+    /** Gives the previous light bar host its own padding back once the bar has left it. */
+    private static void restoreLightBarHostPadding(View currentHost, SessionState state) {
+        if (state.lightBarHost == null) return;
+        View previous = state.lightBarHost.get();
+        if (previous != null && previous == currentHost) return;
+        state.lightBarHost = null;
+        if (previous == null) return;
+        Rect orig = state.originalPaddings.remove(previous);
+        if (orig != null) {
+            setPaddingIfChanged(previous, orig.left, orig.top, orig.right, orig.bottom);
+        }
+    }
+
+    private static void setPaddingIfChanged(View v, int left, int top, int right, int bottom) {
+        if (v.getPaddingLeft() != left || v.getPaddingTop() != top
+                || v.getPaddingRight() != right || v.getPaddingBottom() != bottom) {
+            v.setPadding(left, top, right, bottom);
+        }
+    }
+
+    /** Changes whenever a light bar or a mic pulse appears or goes away. Cheap enough for every frame. */
+    private static int dictationSignature(SessionState state) {
+        if (!state.keepDictationAnimation) return 0;
+        View header = state.mainHeaderArea != null ? state.mainHeaderArea.get() : null;
+        int signature = header != null && findLightBarHost(header) != null ? 3 : 1;
+        for (int i = 0, n = state.micSlots.size(); i < n; i++) {
+            View slot = state.micSlots.get(i).get();
+            boolean kept = slot instanceof ViewGroup vg && isKeptDictationSlot(vg, state);
+            signature = signature * 31 + (kept ? 2 : 1);
+        }
+        return signature;
+    }
+
+    /** Gboard's mic button layout: the disc, the pulse container and the icons are siblings in it. */
+    private static boolean isMicSlot(ViewGroup group) {
+        for (int i = 0, c = group.getChildCount(); i < c; i++) {
+            if (group.getChildAt(i).getTag() instanceof String tag
+                    && (tag.equals(".background-icon.for-mic") || tag.startsWith(".background-icon.for-mic."))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True while this mic slot is part of a dictation the user wants to see unchanged: it shows a mic
+     * pulse, or it is the highlighted check mark on top of the light bar.
+     */
+    private static boolean isKeptDictationSlot(ViewGroup slot, SessionState state) {
+        return state.keepDictationAnimation && (hasVisiblePulse(slot) || isHighlightedOnLightBar(slot));
+    }
+
+    private static boolean hasVisiblePulse(ViewGroup group) {
+        for (int i = 0, c = group.getChildCount(); i < c; i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child.getTag() instanceof String tag
+                    && (tag.contains(".voice-active-mic-circle")
+                    || tag.contains(".for-voice-animation")
+                    || tag.contains(".for-voice-ring")
+                    || tag.contains(".for-mic-protection")
+                    || tag.contains(".for-sticky-mic"))) {
+                return true;
+            }
+            if (child instanceof ViewGroup sub && hasVisiblePulse(sub)) return true;
+        }
+        return false;
+    }
+
+    /** Gboard marks a highlighted header button as activated on the key view around the slot. */
+    private static boolean isHighlightedOnLightBar(View slot) {
+        boolean highlighted = false;
+        Object cur = slot;
+        while (cur instanceof View view) {
+            if (RamblerLightBar.isLightBar(view.getBackground())) return highlighted;
+            highlighted |= view.isActivated();
+            cur = view.getParent();
+        }
+        return false;
+    }
+
+    /** Hands a mic slot back to Gboard by undoing everything the theme changed in it. */
+    private static void releaseMicSlot(ViewGroup slot, SessionState state) {
+        if (slot.getParent() instanceof View key) {
+            releaseView(key, state);
+        }
+        releaseTree(slot, state);
+    }
+
+    private static void releaseTree(View view, SessionState state) {
+        releaseView(view, state);
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0, c = vg.getChildCount(); i < c; i++) {
+                releaseTree(vg.getChildAt(i), state);
+            }
+        }
+    }
+
+    private static void releaseView(View view, SessionState state) {
+        // Only undo what is still ours: Gboard may already have set something newer for dictation.
+        if (state.replacedBackgrounds.containsKey(view)) {
+            Drawable original = state.replacedBackgrounds.remove(view);
+            Drawable bg = view.getBackground();
+            if (bg instanceof CouiGlassKeyDrawable
+                    || (bg instanceof ColorDrawable cd && cd.getColor() == Color.TRANSPARENT)) {
+                view.setBackground(original);
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Drawable foreground = state.replacedForegrounds.remove(view);
+            if (foreground != null && view.getForeground() == null) {
+                view.setForeground(foreground);
+            }
+        }
+        ColorStateList backgroundTint = state.originalBackgroundTints.remove(view);
+        if (backgroundTint != null && view.getBackgroundTintList() == null) {
+            view.setBackgroundTintList(backgroundTint);
+        }
+        Float alpha = state.originalAlphas.remove(view);
+        if (alpha != null) {
+            view.setAlpha(alpha);
+        }
+        if (view instanceof ImageView img) {
+            Drawable image = state.replacedImageDrawables.remove(img);
+            if (image != null && img.getDrawable() == null) {
+                img.setImageDrawable(image);
+            }
+            Drawable icon = state.replacedIconDrawables.remove(img);
+            if (icon != null && img.getDrawable() instanceof CouiVectorIcons.CouiIconDrawable) {
+                img.setImageDrawable(icon);
+            }
+            ColorStateList iconTint = state.stockMicTints.remove(img);
+            if (state.originalImageTints.containsKey(img)) {
+                img.clearColorFilter();
+                ColorStateList tint = state.originalImageTints.remove(img);
+                img.setImageTintList(tint != null ? tint : iconTint);
+            } else if (iconTint != null && img.getImageTintList() == null) {
+                img.setImageTintList(iconTint);
+            }
+        }
     }
 
     private static void clearAllBackgroundAndForeground(View v, SessionState state) {
@@ -2120,8 +2309,13 @@ public final class ColorOs17KeyboardRuntime {
             return true;
         }
 
-        if (!state.replacedIconDrawables.containsKey(img)) {
+        // Gboard reuses the mic view for the check mark, so always remember its newest stock icon.
+        if (!state.replacedIconDrawables.containsKey(img)
+                || !(cur instanceof CouiVectorIcons.CouiIconDrawable)) {
             state.replacedIconDrawables.put(img, cur);
+        }
+        if (img.getImageTintList() != null && tag.contains(".icon.for-header-icon.for-mic")) {
+            state.stockMicTints.put(img, img.getImageTintList());
         }
         if (!state.originalImageTints.containsKey(img)) {
             state.originalImageTints.put(img, img.getImageTintList());
@@ -2231,6 +2425,7 @@ public final class ColorOs17KeyboardRuntime {
             float density,
             SessionState state) {
         if (view == null || view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof ViewGroup slot && isMicSlot(slot) && isKeptDictationSlot(slot, state)) return;
         Object rawTag = view.getTag();
         String tag = rawTag instanceof String s ? s : "";
         if (tag.contains(".for-action-key")) return;
@@ -2514,9 +2709,13 @@ public final class ColorOs17KeyboardRuntime {
         state.actionIconCanary = null;
         state.letterCaseCanary = null;
         state.appliedLettersUppercase = false;
+        state.lightBarHost = null;
+        state.stockMicTints.clear();
+        state.appliedDictationSignature = -1;
         state.targets.clear();
         state.wrapperClearTargets.clear();
         state.bodyAreas.clear();
+        state.micSlots.clear();
     }
 
     private static void teardownSession(View inputView, SessionState state) {
@@ -2549,6 +2748,7 @@ public final class ColorOs17KeyboardRuntime {
         final List<TaggedTarget> targets = new ArrayList<>(64);
         final List<WeakReference<View>> wrapperClearTargets = new ArrayList<>(8);
         final List<WeakReference<View>> bodyAreas = new ArrayList<>(4);
+        final List<WeakReference<View>> micSlots = new ArrayList<>(2);
         final Map<View, Rect> originalPaddings = new IdentityHashMap<>();
         final Map<View, Float> originalAlphas = new IdentityHashMap<>();
         final Map<View, ColorStateList> originalBackgroundTints = new IdentityHashMap<>();
@@ -2559,6 +2759,7 @@ public final class ColorOs17KeyboardRuntime {
         final Map<ImageView, Drawable> replacedIconDrawables = new IdentityHashMap<>();
         final Map<TextView, ColorStateList> originalTextColors = new IdentityHashMap<>();
         final Map<ImageView, ColorStateList> originalImageTints = new IdentityHashMap<>();
+        final Map<ImageView, ColorStateList> stockMicTints = new IdentityHashMap<>();
         final Map<TextView, Typeface> originalTypefaces = new IdentityHashMap<>();
         final Map<TextView, Float> originalTextSizes = new IdentityHashMap<>();
         final Map<TextView, Boolean> subLabelViews = new IdentityHashMap<>();
@@ -2568,6 +2769,7 @@ public final class ColorOs17KeyboardRuntime {
         View.OnLayoutChangeListener barLayoutListener;
         WeakReference<ViewGroup> accessPointsBar;
         WeakReference<View> mainHeaderArea;
+        WeakReference<View> lightBarHost;
 
         ViewTreeObserver vto;
         ViewTreeObserver.OnPreDrawListener preDrawListener;
@@ -2587,6 +2789,7 @@ public final class ColorOs17KeyboardRuntime {
         boolean wasApplied;
         boolean appliedLettersUppercase;
         boolean keepDictationAnimation;
+        int appliedDictationSignature = -1;
         Runnable hideCleanup;
 
         int appliedConfigVersion = -1;

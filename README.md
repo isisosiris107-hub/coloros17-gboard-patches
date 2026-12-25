@@ -18,7 +18,7 @@
 - **ColorOS Icons & Font** — Uses OPPO Sans / One Sans when available, custom font size, ColorOS-style outline icons, optional gradient Writing Tools icon, and spacebar waveform.
 - **Full Sub-Panel Styling** — Matches the glass look across the toolbox menu, emoji/GIF/sticker tabs, text editing, clipboard, translate, voice bar, and one-handed mode.
 - **Animations, Popups & Haptics** — Smooth key press spring animations, nearby key glow, clean monochrome key popups, and optional OPPO/OnePlus O-Haptics.
-- **Dictation Animation** — Leaves Rambler's colored light bar and the mic pulse as Gboard draws them. Turn off **Keep dictation animation** to get the softened v1.0.1 look back.
+- **Dictation Animation** — Leaves Rambler's colored light bar, the mic pulse and the check mark as Gboard draws them while you dictate. Turn off **Keep dictation animation** to get the softened v1.0.1 look back.
 - **Built-in Settings** — Adds a **ColorOS 17 UI** page right inside Gboard Settings to tweak everything live.
 
 ## Installation (Morphe Manager)

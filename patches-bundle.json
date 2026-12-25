@@ -1,6 +1,6 @@
 {
   "created_at": "2026-12-25T00:00:00",
-  "description": "### ✨ v1.1.0\n\n* **Keep dictation animation (default on)**: Rambler's colored light bar and the mic pulse now look the way Gboard draws them. Turn the switch off in **ColorOS 17 UI** to get the softened v1.0.1 look back.\n* Fork of `lunar-os/coloros17-gboard-patches` v1.0.1. The light bar lookup is adapted from `abotmaker/gboard-rambler-enhancements` (GPL-3.0).",
+  "description": "### ✨ v1.1.0\n\n* **Keep dictation animation (default on)**: while you dictate, Rambler's colored light bar and the mic pulse look the way Gboard draws them.\n  * The light bar fills the header from edge to edge instead of being squeezed in by the theme's padding.\n  * The mic pulse is no longer faded to 14%, and its discs are no longer hidden.\n  * The check mark on the light bar stays a check mark instead of turning into a mic.\n* Turn the switch off in **ColorOS 17 UI** to get the v1.0.1 behavior back. The look outside dictation is unchanged.\n* Fork of `lunar-os/coloros17-gboard-patches` v1.0.1. The light bar lookup is adapted from `abotmaker/gboard-rambler-enhancements` (GPL-3.0).",
   "download_url": "https://github.com/isisosiris107-hub/coloros17-gboard-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
   "version": "1.1.0"
